@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/", "destination": "/auto-sector-dashboard.html" }
+  ]
+}
