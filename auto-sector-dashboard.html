@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Auto Sector Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400;0,14..32,500;0,14..32,600;0,14..32,700;0,14..32,800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ── DESIGN TOKENS ──────────────────────────────────────── */
+:root{
+  --brand:#2563eb;--brand-dark:#1d4ed8;--brand-light:#3b82f6;
+  --brand-50:#eff6ff;--brand-100:#dbeafe;
+  --gray-50:#f8fafc;--gray-100:#f1f5f9;--gray-200:#e2e8f0;--gray-300:#cbd5e1;
+  --gray-400:#94a3b8;--gray-500:#64748b;--gray-600:#475569;--gray-700:#334155;
+  --gray-800:#1e293b;--gray-900:#0f172a;
+  --success:#10b981;--success-50:#ecfdf5;--success-100:#d1fae5;
+  --danger:#ef4444;--danger-50:#fef2f2;--danger-100:#fee2e2;
+  --warning:#f59e0b;--warning-50:#fffbeb;
+  --china:#6366f1;--china-50:#eef2ff;--china-100:#e0e7ff;
+  --surface:#fff;--surface-raised:#fff;--surface-subtle:#f8fafc;
+  --border:#e2e8f0;--border-strong:#cbd5e1;
+  --text-primary:#0f172a;--text-secondary:#64748b;--text-tertiary:#94a3b8;
+  --shadow-xs:0 1px 2px rgb(0 0 0/.04);
+  --shadow-sm:0 1px 3px rgb(0 0 0/.08),0 1px 2px -1px rgb(0 0 0/.04);
+  --shadow-md:0 4px 6px -1px rgb(0 0 0/.07),0 2px 4px -2px rgb(0 0 0/.04);
+  --shadow-lg:0 10px 15px -3px rgb(0 0 0/.07),0 4px 6px -4px rgb(0 0 0/.04);
+  --shadow-brand:0 0 0 3px rgb(37 99 235/.12);
+  --radius-sm:6px;--radius-md:10px;--radius-lg:14px;--radius-xl:20px;--radius-full:9999px;
+  --nav-height:56px;
+  --t:150ms cubic-bezier(.4,0,.2,1);--t-md:250ms cubic-bezier(.4,0,.2,1);
+}
+body.dark{
+  --surface:#0f172a;--surface-raised:#1e293b;--surface-subtle:#0f172a;
+  --border:#1e293b;--border-strong:#334155;
+  --text-primary:#f1f5f9;--text-secondary:#94a3b8;--text-tertiary:#64748b;
+  --shadow-xs:0 1px 2px rgb(0 0 0/.3);--shadow-sm:0 1px 3px rgb(0 0 0/.3),0 1px 2px -1px rgb(0 0 0/.2);
+  --shadow-md:0 4px 6px -1px rgb(0 0 0/.3),0 2px 4px -2px rgb(0 0 0/.2);
+}
+/* ── RESET & BASE ───────────────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--surface-subtle);color:var(--text-primary);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+
+/* ── SHADCN SELECT (universal) ──────────────────────────── */
+select{
+  appearance:none;-webkit-appearance:none;
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:0 30px 0 10px;
+  height:34px;
+  font-size:13px;
+  font-family:inherit;
+  font-weight:500;
+  cursor:pointer;
+  background-color:var(--surface);
+  color:var(--text-primary);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right 8px center;
+  box-shadow:var(--shadow-xs);
+  transition:border-color var(--t),box-shadow var(--t);
+}
+select:hover{border-color:var(--border-strong)}
+select:focus{outline:none;border-color:var(--brand);box-shadow:var(--shadow-brand)}
+body.dark select{
+  background-color:var(--surface-raised);
+  border-color:var(--border);
+  color:var(--text-primary);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* ── NAVIGATION ─────────────────────────────────────────── */
+nav{display:flex;align-items:center;padding:0 20px;height:var(--nav-height);background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;gap:4px;box-shadow:var(--shadow-xs)}
+.nav-logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:15px;color:var(--text-primary);margin-right:16px;white-space:nowrap;text-decoration:none;letter-spacing:-.02em}
+.nav-logo-mark{width:28px;height:28px;background:linear-gradient(135deg,var(--brand) 0%,var(--brand-light) 100%);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:800;flex-shrink:0;box-shadow:0 2px 4px rgb(37 99 235/.3)}
+.nav-links{display:flex;gap:2px;flex:1}
+.nav-link{padding:6px 12px;border-radius:var(--radius-sm);border:none;background:transparent;cursor:pointer;font-size:13.5px;font-weight:500;color:var(--text-secondary);text-decoration:none;display:flex;align-items:center;gap:6px;transition:color var(--t),background var(--t);white-space:nowrap;font-family:inherit}
+.nav-link:hover{background:var(--gray-100);color:var(--text-primary)}
+.nav-link.active{background:var(--brand-50);color:var(--brand);font-weight:600}
+body.dark .nav-link{color:var(--text-secondary)}
+body.dark .nav-link:hover{background:var(--gray-800);color:var(--gray-200)}
+body.dark .nav-link.active{background:rgb(37 99 235/.15);color:#60a5fa}
+.nav-right{display:flex;align-items:center;gap:6px;margin-left:auto}
+.nav-select{font-size:13px}
+.icon-btn{border:none;background:transparent;cursor:pointer;padding:6px;border-radius:var(--radius-sm);color:var(--text-tertiary);font-size:16px;display:flex;align-items:center;justify-content:center;width:32px;height:32px;transition:background var(--t),color var(--t)}
+.icon-btn:hover{background:var(--gray-100);color:var(--text-secondary)}
+body.dark .icon-btn{color:var(--gray-400)}
+body.dark .icon-btn:hover{background:var(--gray-800);color:var(--gray-200)}
+
+/* ── LAYOUT ──────────────────────────────────────────────── */
+main{padding:24px;max-width:100%}
+.page-header{margin-bottom:20px}
+.page-title{font-size:22px;font-weight:700;display:flex;align-items:center;gap:8px;color:var(--text-primary);letter-spacing:-.03em;line-height:1.2}
+.page-subtitle{color:var(--text-secondary);font-size:13px;margin-top:4px;font-weight:400}
+.info-icon{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--gray-300);display:inline-flex;align-items:center;justify-content:center;font-size:10px;color:var(--gray-400);cursor:help;font-style:normal;flex-shrink:0;transition:border-color var(--t),color var(--t)}
+.info-icon:hover{border-color:var(--brand);color:var(--brand)}
+.date-range{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.date-range label{font-size:13px;color:var(--text-secondary);font-weight:500}
+.date-range select{font-size:13px}
+/* ── BUTTONS ─────────────────────────────────────────────── */
+.btn{padding:7px 16px;border-radius:var(--radius-sm);border:none;cursor:pointer;font-size:13px;font-weight:600;font-family:inherit;transition:all var(--t);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn-primary{background:var(--brand);color:#fff;box-shadow:0 1px 2px rgb(0 0 0/.1),0 0 0 1px rgb(37 99 235/.3)}
+.btn-primary:hover{background:var(--brand-dark);box-shadow:var(--shadow-md);transform:translateY(-.5px)}
+.btn-primary:active{transform:translateY(0)}
+.btn-secondary{background:var(--surface);color:var(--text-primary);border:1px solid var(--border);box-shadow:var(--shadow-xs)}
+.btn-secondary:hover{background:var(--surface-subtle);border-color:var(--border-strong)}
+body.dark .btn-secondary{background:var(--surface-raised);border-color:var(--border);color:var(--text-primary)}
+
+/* ── FILTERS ─────────────────────────────────────────────── */
+.filter-toggle-btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:var(--radius-md);padding:7px 14px;background:var(--surface);cursor:pointer;font-size:13px;font-weight:600;color:var(--text-primary);margin-bottom:12px;transition:all var(--t);box-shadow:var(--shadow-xs);font-family:inherit}
+.filter-toggle-btn:hover{background:var(--surface-subtle);border-color:var(--border-strong);box-shadow:var(--shadow-sm)}
+body.dark .filter-toggle-btn{background:var(--surface-raised);border-color:var(--border);color:var(--text-primary)}
+.filter-badge{background:var(--brand);color:#fff;border-radius:var(--radius-full);font-size:11px;font-weight:700;padding:1px 7px;min-width:20px;text-align:center;line-height:1.6}
+/* Left sidebar layout */
+.dash-layout{display:flex;gap:16px;align-items:flex-start}
+.dash-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:16px}
+.filter-drawer{
+  width:240px;flex-shrink:0;
+  border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;
+  display:none;background:var(--surface);box-shadow:var(--shadow-sm);
+  position:sticky;top:calc(var(--nav-height) + 16px);
+  animation:slideIn var(--t-md) ease;
+}
+.filter-drawer.open{display:block}
+body.dark .filter-drawer{background:var(--surface-raised);border-color:var(--border)}
+@keyframes slideIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:translateX(0)}}
+.filter-drawer-inner{display:flex;flex-direction:column;gap:16px}
+.filter-section>.filter-label{font-size:11px;font-weight:700;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:8px}
+/* shadcn-style checkboxes */
+.checkbox-group{display:flex;flex-direction:column;gap:1px}
+.checkbox-item{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13px;color:var(--text-secondary);padding:5px 6px;border-radius:var(--radius-sm);transition:color var(--t),background var(--t);user-select:none;line-height:1.4}
+.checkbox-item:hover{color:var(--text-primary);background:var(--surface-subtle)}
+body.dark .checkbox-item:hover{background:var(--gray-800)}
+/* hide native, replace with custom box */
+.checkbox-item input[type=checkbox]{position:absolute;opacity:0;width:0;height:0;pointer-events:none}
+.checkbox-box{width:16px;height:16px;min-width:16px;border-radius:4px;border:1.5px solid var(--gray-300);background:var(--surface);display:flex;align-items:center;justify-content:center;transition:all var(--t);flex-shrink:0}
+body.dark .checkbox-box{border-color:var(--gray-600);background:var(--surface-raised)}
+.checkbox-item input[type=checkbox]:checked+.checkbox-box{background:var(--brand);border-color:var(--brand)}
+.checkbox-item input[type=checkbox]:checked+.checkbox-box::after{content:'';display:block;width:9px;height:5px;border-left:1.5px solid #fff;border-bottom:1.5px solid #fff;transform:rotate(-45deg) translate(0px,-1px)}
+.checkbox-item:hover .checkbox-box{border-color:var(--brand)}
+.checkbox-item span{color:inherit;line-height:1.4}
+.search-input{width:100%;border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 10px;font-size:13px;outline:none;background:var(--surface);color:var(--text-primary);font-family:inherit;transition:border-color var(--t),box-shadow var(--t)}
+.search-input:focus{border-color:var(--brand);box-shadow:var(--shadow-brand)}
+body.dark .search-input{background:var(--surface-subtle);border-color:var(--border);color:var(--text-primary)}
+.filter-actions{display:flex;gap:8px;margin-top:4px;padding-top:14px;border-top:1px solid var(--border)}
+
+/* ── CHART PANEL ─────────────────────────────────────────── */
+.chart-panel{border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;background:var(--surface);box-shadow:var(--shadow-sm)}
+body.dark .chart-panel{background:var(--surface-raised);border-color:var(--border)}
+.chart-tabs-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.chart-tabs{display:flex;gap:6px}
+.chart-controls-inline{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.chart-controls-inline label{font-size:11px;font-weight:700;color:var(--text-tertiary);white-space:nowrap;text-transform:uppercase;letter-spacing:.05em}
+.chart-controls-inline select{font-size:12px;height:30px;padding:0 26px 0 8px}
+.ctrl-divider{width:1px;height:18px;background:var(--border);margin:0 4px;flex-shrink:0}
+.chart-tab{padding:7px 14px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-subtle);cursor:pointer;font-size:13px;font-weight:500;color:var(--text-secondary);font-family:inherit;transition:all var(--t)}
+.chart-tab:hover{background:var(--surface);border-color:var(--border-strong);color:var(--text-primary)}
+.chart-tab.active{background:var(--text-primary);color:#fff;border-color:var(--text-primary)}
+body.dark .chart-tab{background:var(--surface-subtle);border-color:var(--border);color:var(--text-secondary)}
+body.dark .chart-tab.active{background:var(--gray-200);color:var(--gray-900)}
+.chart-controls{display:flex;align-items:center;gap:16px;margin-bottom:16px;flex-wrap:wrap}
+.chart-controls label{font-size:13px;color:var(--text-secondary);font-weight:500}
+.chart-controls select{font-size:13px}
+.chart-header{margin-bottom:6px}
+.chart-title{font-size:16px;font-weight:700;color:var(--text-primary);letter-spacing:-.02em}
+/* chart type row: buttons left, download right */
+.chart-type-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px}
+.ctype-btns{display:flex;gap:4px}
+/* shadcn outline button */
+.ctype-btn{
+  display:inline-flex;align-items:center;gap:6px;
+  height:32px;padding:0 12px;
+  border-radius:var(--radius-sm);border:1px solid var(--border);
+  background:transparent;cursor:pointer;
+  font-size:13px;font-family:inherit;font-weight:500;color:var(--text-secondary);
+  transition:all var(--t);white-space:nowrap;
+}
+.ctype-btn:hover{background:var(--surface-subtle);color:var(--text-primary);border-color:var(--border-strong)}
+.ctype-btn.active{background:var(--brand);color:#fff;border-color:var(--brand);box-shadow:0 1px 3px rgb(37 99 235/.25)}
+.ctype-btn.active svg{stroke:#fff}
+body.dark .ctype-btn{border-color:var(--border);color:var(--text-secondary)}
+body.dark .ctype-btn:hover{background:var(--surface-raised);color:var(--text-primary)}
+/* shadcn ghost download button */
+.chart-download{
+  display:inline-flex;align-items:center;gap:6px;
+  height:32px;padding:0 12px;
+  border-radius:var(--radius-sm);border:1px solid var(--border);
+  background:transparent;cursor:pointer;
+  font-size:13px;font-family:inherit;font-weight:500;color:var(--text-secondary);
+  transition:all var(--t);white-space:nowrap;
+}
+.chart-download:hover{background:var(--surface-subtle);color:var(--text-primary);border-color:var(--border-strong)}
+.chart-wrap{position:relative;height:360px}
+
+/* ── OEM LEGEND ──────────────────────────────────────────── */
+.oem-legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
+.oem-legend-item{display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:var(--radius-full);border:1.5px solid var(--border);cursor:pointer;font-size:12px;font-weight:500;color:var(--text-primary);transition:all var(--t);user-select:none}
+.oem-legend-item:hover{box-shadow:var(--shadow-sm);transform:translateY(-1px)}
+.oem-legend-item.visible{box-shadow:0 1px 3px rgb(0 0 0/.08)}
+.oem-legend-item.hidden{opacity:.32;border-color:var(--border)!important;background:transparent!important;color:var(--text-tertiary)}
+.oem-legend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.legend-hint{font-size:11px;color:var(--text-tertiary);margin-top:10px}
+body.dark .oem-legend-item{border-color:var(--border);color:var(--text-secondary)}
+body.dark .oem-legend-item.hidden{color:var(--text-tertiary)}
+
+/* ── GAINERS / LOSERS ────────────────────────────────────── */
+.gl-layout{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding-top:4px}
+.gl-col{border-radius:var(--radius-lg);overflow:hidden;border:1px solid}
+.gl-col.gainers{border-color:#bbf7d0}
+.gl-col.losers{border-color:#fecaca}
+body.dark .gl-col.gainers{border-color:rgb(34 197 94/.25)}
+body.dark .gl-col.losers{border-color:rgb(239 68 68/.25)}
+.gl-col-header{padding:12px 16px;display:flex;align-items:center;justify-content:space-between}
+.gl-col.gainers .gl-col-header{background:#f0fdf4}
+.gl-col.losers .gl-col-header{background:#fef2f2}
+body.dark .gl-col.gainers .gl-col-header{background:rgb(34 197 94/.08)}
+body.dark .gl-col.losers .gl-col-header{background:rgb(239 68 68/.08)}
+.gl-col-title{font-size:13px;font-weight:700;display:flex;align-items:center;gap:7px}
+.gl-col.gainers .gl-col-title{color:#16a34a}
+.gl-col.losers .gl-col-title{color:#dc2626}
+.gl-count-badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:var(--radius-full);line-height:1.5}
+.gl-col.gainers .gl-count-badge{background:#dcfce7;color:#16a34a}
+.gl-col.losers .gl-count-badge{background:#fee2e2;color:#dc2626}
+.gl-col-body{padding:6px 8px}
+.gl-row{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:var(--radius-sm);transition:background var(--t)}
+.gl-row:hover{background:var(--surface-subtle)}
+body.dark .gl-row:hover{background:var(--gray-800)}
+.gl-oem-name{font-size:12px;width:120px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-primary)}
+.gl-bar-track{flex:1;height:8px;background:var(--surface-subtle);border-radius:var(--radius-full);overflow:hidden}
+body.dark .gl-bar-track{background:var(--gray-700)}
+.gl-col.gainers .gl-bar-track{background:#dcfce7}
+.gl-col.losers .gl-bar-track{background:#fee2e2}
+body.dark .gl-col.gainers .gl-bar-track{background:rgb(34 197 94/.12)}
+body.dark .gl-col.losers .gl-bar-track{background:rgb(239 68 68/.12)}
+.gl-bar-fill{height:100%;border-radius:var(--radius-full);transition:width .5s ease}
+.gl-val{font-size:12px;font-weight:700;width:44px;text-align:right}
+/* ── DATA SUMMARY ────────────────────────────────────────── */
+.data-summary{border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px 20px;margin-top:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px;background:var(--surface);box-shadow:var(--shadow-xs)}
+body.dark .data-summary{background:var(--surface-raised);border-color:var(--border)}
+.summary-item .label{font-size:11px;color:var(--text-tertiary);margin-bottom:4px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.summary-item .value{font-size:22px;font-weight:700;color:var(--text-primary);letter-spacing:-.03em}
+
+/* ── KPI CARDS ───────────────────────────────────────────── */
+.kpi-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+.kpi-card{border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;background:var(--surface);box-shadow:var(--shadow-xs);position:relative;overflow:hidden;transition:box-shadow var(--t-md),transform var(--t-md)}
+.kpi-card:hover{box-shadow:var(--shadow-md);transform:translateY(-1px)}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:var(--radius-lg) var(--radius-lg) 0 0}
+.kpi-label{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.kpi-value{font-size:36px;font-weight:800;margin-bottom:4px;letter-spacing:-.04em;line-height:1}
+.kpi-sub{font-size:12px;color:var(--text-tertiary)}
+.kpi-card.unsafe::before{background:var(--danger)}
+.kpi-card.unsafe .kpi-label{color:var(--danger)}
+.kpi-card.unsafe .kpi-value{color:var(--danger)}
+.kpi-card.unsafe{background:linear-gradient(to bottom right,var(--surface),var(--danger-50) 200%)}
+body.dark .kpi-card.unsafe{background:linear-gradient(to bottom right,var(--surface-raised),rgb(239 68 68/.05) 200%)}
+.kpi-card.china::before{background:var(--china)}
+.kpi-card.china .kpi-label{color:var(--china)}
+.kpi-card.china .kpi-value{color:var(--china)}
+.kpi-card.china{background:linear-gradient(to bottom right,var(--surface),var(--china-50) 200%)}
+body.dark .kpi-card.china{background:linear-gradient(to bottom right,var(--surface-raised),rgb(99 102 241/.05) 200%)}
+.kpi-card.protected::before{background:var(--success)}
+.kpi-card.protected .kpi-label{color:var(--success)}
+.kpi-card.protected .kpi-value{color:var(--success)}
+.kpi-card.protected{background:linear-gradient(to bottom right,var(--surface),var(--success-50) 200%)}
+body.dark .kpi-card.protected{background:linear-gradient(to bottom right,var(--surface-raised),rgb(16 185 129/.05) 200%)}
+body.dark .kpi-card{border-color:var(--border)}
+/* ── INLINE BARS & ALERTS ────────────────────────────────── */
+.inline-bar-wrap{display:flex;height:8px;border-radius:var(--radius-full);overflow:hidden;width:120px;background:var(--surface-subtle)}
+body.dark .inline-bar-wrap{background:var(--gray-800)}
+.inline-bar-seg{height:100%}
+.alert-flag{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;background:var(--danger-50);border-radius:4px;font-size:10px;cursor:default;vertical-align:middle;margin-left:4px}
+/* ── EXPOSURE CONTROLS ───────────────────────────────────── */
+.exposure-controls{border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 20px;margin-bottom:20px;display:flex;gap:20px;align-items:flex-end;flex-wrap:wrap;background:var(--surface);box-shadow:var(--shadow-xs)}
+body.dark .exposure-controls{background:var(--surface-raised);border-color:var(--border)}
+.exposure-controls label{display:block;font-size:12px;font-weight:700;margin-bottom:5px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em}
+.exposure-controls select{font-size:13px;margin-right:6px}
+/* ── TABLES ──────────────────────────────────────────────── */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{padding:10px 14px;text-align:left;font-size:11px;font-weight:700;color:var(--text-secondary);border-bottom:2px solid var(--border);white-space:nowrap;text-transform:uppercase;letter-spacing:.04em;background:var(--surface-subtle)}
+th.sortable{cursor:pointer;user-select:none;transition:color var(--t)}
+th.sortable:hover{color:var(--brand)}
+th.sort-desc::after{content:' ↓';color:var(--brand)}
+th.sort-asc::after{content:' ↑';color:var(--brand)}
+td{padding:10px 14px;font-size:13px;border-bottom:1px solid var(--border);vertical-align:middle;color:var(--text-primary)}
+tr:hover td{background:var(--brand-50)}
+body.dark th{color:var(--text-secondary);border-color:var(--border);background:var(--surface-subtle)}
+body.dark td{border-color:var(--border)}
+body.dark tr:hover td{background:rgb(37 99 235/.06)}
+.pct-safe{color:var(--success);font-weight:700}
+.pct-china{color:var(--china);font-weight:700}
+.pct-unsafe{color:var(--danger);font-weight:700}
+
+/* ── REGIONAL HEAT TABLE ─────────────────────────────────── */
+.regional-table th:first-child{position:sticky;left:0;background:var(--surface-subtle);z-index:2}
+body.dark .regional-table th:first-child{background:var(--gray-800)}
+.regional-table td:first-child{position:sticky;left:0;background:var(--surface);font-weight:600;z-index:1;font-size:13px}
+body.dark .regional-table td:first-child{background:var(--surface-raised)}
+.regional-table td{padding:5px 8px}
+.regional-table th{padding:10px 8px;font-size:10px}
+.heat-cell{padding:5px 8px;border-radius:var(--radius-sm);text-align:center;min-width:70px;font-size:12px;font-weight:600;line-height:1.3}
+.heat-delta{display:block;font-size:10px;font-weight:500;margin-top:1px}
+.heat-delta.pos{color:#059669}
+.heat-delta.neg{color:var(--danger)}
+.heat-null{color:var(--border-strong);font-size:13px;text-align:center}
+.legend-items{display:flex;gap:16px;margin-bottom:12px}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-secondary)}
+.legend-dot{width:12px;height:12px;border-radius:3px}
+.regional-controls{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.regional-controls label{font-size:13px;font-weight:500;color:var(--text-secondary)}
+.regional-controls input{border:1px solid var(--border);border-radius:var(--radius-sm);padding:5px 10px;font-size:13px;width:90px;outline:none;font-family:inherit;background:var(--surface);color:var(--text-primary);transition:border-color var(--t)}
+.regional-controls input:focus{border-color:var(--brand);box-shadow:var(--shadow-brand)}
+body.dark .regional-controls input{background:var(--surface-raised);border-color:var(--border);color:var(--text-primary)}
+
+/* ── LEADING INDICATORS ──────────────────────────────────── */
+.li-country-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.country-tab{padding:6px 14px;border-radius:var(--radius-full);border:1px solid var(--border);background:var(--surface);cursor:pointer;font-size:13px;font-weight:500;color:var(--text-secondary);font-family:inherit;transition:all var(--t)}
+.country-tab:hover{background:var(--surface-subtle);border-color:var(--border-strong);color:var(--text-primary)}
+.country-tab.active{background:var(--brand);color:#fff;border-color:var(--brand);box-shadow:0 1px 4px rgb(37 99 235/.25)}
+body.dark .country-tab{background:var(--surface-raised);border-color:var(--border);color:var(--text-secondary)}
+body.dark .country-tab.active{background:var(--brand);color:#fff}
+.period-label{font-size:12px;color:var(--text-tertiary);margin-bottom:16px;font-weight:500}
+.li-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.li-card{border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;background:var(--surface);box-shadow:var(--shadow-xs);transition:box-shadow var(--t-md),transform var(--t-md)}
+.li-card:hover{box-shadow:var(--shadow-md);transform:translateY(-1px)}
+body.dark .li-card{background:var(--surface-raised);border-color:var(--border)}
+.li-card-title{font-size:15px;font-weight:700;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;color:var(--text-primary);letter-spacing:-.02em}
+.li-metrics-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.li-metric-block{background:var(--surface-subtle);border-radius:var(--radius-md);padding:12px;border:1px solid var(--border)}
+body.dark .li-metric-block{background:var(--gray-800);border-color:var(--border)}
+.li-metric-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.li-metric-val{font-size:20px;font-weight:800;display:flex;align-items:center;gap:7px;flex-wrap:wrap;letter-spacing:-.03em}
+.badge-pos{background:var(--success-100);color:#059669;font-size:11px;font-weight:700;padding:2px 7px;border-radius:var(--radius-full)}
+.badge-neg{background:var(--danger-100);color:var(--danger);font-size:11px;font-weight:700;padding:2px 7px;border-radius:var(--radius-full)}
+.mini-chart-wrap{height:64px;margin-top:8px}
+.li-table{width:100%;border-collapse:collapse;margin-top:4px}
+.li-table th{font-size:11px;color:var(--text-tertiary);text-align:left;padding:4px 8px;border-bottom:1px solid var(--border);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+body.dark .li-table th{border-color:var(--border)}
+.li-table td{font-size:12px;padding:5px 8px;border-bottom:1px solid var(--border);color:var(--text-primary)}
+body.dark .li-table td{border-color:var(--border)}
+.li-table .rank{color:var(--text-tertiary)}
+.li-table .pct-r{color:var(--text-secondary);text-align:right;font-weight:600}
+
+/* ── RULES ───────────────────────────────────────────────── */
+.rules-layout{display:grid;grid-template-columns:260px 1fr;gap:16px}
+.sidebar{border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;background:var(--surface);box-shadow:var(--shadow-xs)}
+body.dark .sidebar{background:var(--surface-raised);border-color:var(--border)}
+.rules-sidebar .sidebar-item{padding:10px 12px;border-radius:var(--radius-md);cursor:pointer;margin-bottom:2px;font-size:13.5px;font-weight:500;color:var(--text-secondary);transition:all var(--t)}
+.rules-sidebar .sidebar-item:hover:not(.active){background:var(--surface-subtle);color:var(--text-primary)}
+.rules-sidebar .sidebar-item.active{background:var(--brand-50);color:var(--brand);font-weight:600}
+body.dark .rules-sidebar .sidebar-item:hover:not(.active){background:var(--gray-800);color:var(--text-primary)}
+body.dark .rules-sidebar .sidebar-item.active{background:rgb(37 99 235/.12);color:#60a5fa}
+.sidebar-item-sub{font-size:11px;opacity:.65;margin-top:2px}
+.stats-box{border:1px solid var(--border);border-radius:var(--radius-md);padding:14px;margin-top:12px;background:var(--surface-subtle)}
+body.dark .stats-box{background:var(--gray-800);border-color:var(--border)}
+.stats-box h4{font-size:12px;font-weight:700;margin-bottom:10px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em}
+.stat-row{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;color:var(--text-secondary);border-bottom:1px solid var(--border)}
+.stat-row:last-child{border-bottom:none}
+.stat-val{font-weight:700;color:var(--text-primary)}
+.stat-val.green{color:var(--success)}
+.rules-header-sub{font-size:13px;color:var(--text-secondary);margin-top:2px}
+.rules-filters{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.rules-filters input{border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 12px;font-size:13px;width:200px;outline:none;font-family:inherit;background:var(--surface);color:var(--text-primary);transition:border-color var(--t)}
+.rules-filters input:focus{border-color:var(--brand);box-shadow:var(--shadow-brand)}
+body.dark .rules-filters input{background:var(--surface-raised);border-color:var(--border);color:var(--text-primary)}
+.filter-btn-group{display:flex}
+.filter-btn{padding:6px 13px;border:1px solid var(--border);background:var(--surface-subtle);cursor:pointer;font-size:13px;font-family:inherit;font-weight:500;color:var(--text-secondary);transition:all var(--t);margin-left:-1px}
+.filter-btn:first-child{border-radius:var(--radius-sm) 0 0 var(--radius-sm);margin-left:0}
+.filter-btn:last-child{border-radius:0 var(--radius-sm) var(--radius-sm) 0}
+.filter-btn:hover{background:var(--surface);z-index:1;color:var(--text-primary)}
+.filter-btn.active{background:var(--brand);color:#fff;border-color:var(--brand);z-index:1}
+body.dark .filter-btn{background:var(--surface-raised);border-color:var(--border);color:var(--text-secondary)}
+.badge-active{background:var(--success-100);color:#059669;font-size:11px;font-weight:700;padding:3px 9px;border-radius:var(--radius-full)}
+.badge-sales{background:var(--brand-100);color:var(--brand);font-size:11px;font-weight:600;padding:3px 9px;border-radius:var(--radius-full)}
+.badge-all{background:#f3e8ff;color:#7c3aed;font-size:11px;font-weight:600;padding:3px 9px;border-radius:var(--radius-full)}
+.code-text{font-family:'JetBrains Mono','Fira Code',Consolas,monospace;font-size:12px;color:var(--text-secondary);background:var(--surface-subtle);padding:2px 6px;border-radius:4px}
+body.dark .code-text{background:var(--gray-700)}
+.deactivate-btn{color:var(--danger);background:transparent;border:none;cursor:pointer;font-size:13px;font-weight:600;font-family:inherit;padding:3px 8px;border-radius:var(--radius-sm);transition:background var(--t)}
+.deactivate-btn:hover{background:var(--danger-50)}
+
+/* ── CHAT ────────────────────────────────────────────────── */
+.chat-container{max-width:720px;margin:0 auto}
+.chat-hero{text-align:center;padding:40px 20px 28px}
+.chat-icon{width:56px;height:56px;background:linear-gradient(135deg,var(--brand-50),var(--brand-100));border-radius:var(--radius-lg);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:24px;border:1px solid var(--brand-100)}
+.chat-hero h2{font-size:22px;font-weight:800;margin-bottom:8px;letter-spacing:-.03em;color:var(--text-primary)}
+.chat-hero p{color:var(--text-secondary);font-size:14px;line-height:1.6}
+body.dark .chat-icon{background:rgb(37 99 235/.1);border-color:rgb(37 99 235/.2)}
+.suggested-section{margin-bottom:16px}
+.suggested-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-tertiary);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.suggested-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.suggested-btn{border:1px solid var(--border);border-radius:var(--radius-md);padding:10px 14px;background:var(--surface);cursor:pointer;font-size:13px;text-align:left;color:var(--text-primary);display:flex;align-items:center;gap:8px;font-family:inherit;font-weight:500;transition:all var(--t);box-shadow:var(--shadow-xs)}
+.suggested-btn:hover{background:var(--brand-50);border-color:var(--brand-100);color:var(--brand);box-shadow:var(--shadow-sm);transform:translateY(-1px)}
+body.dark .suggested-btn{background:var(--surface-raised);border-color:var(--border);color:var(--text-primary)}
+body.dark .suggested-btn:hover{background:rgb(37 99 235/.08);border-color:rgb(37 99 235/.3);color:#60a5fa}
+.chat-messages{min-height:200px;margin-bottom:16px}
+.chat-input-row{display:flex;gap:8px;border:1.5px solid var(--border);border-radius:var(--radius-lg);padding:8px 8px 8px 16px;align-items:center;background:var(--surface);transition:border-color var(--t),box-shadow var(--t)}
+.chat-input-row:focus-within{border-color:var(--brand);box-shadow:var(--shadow-brand)}
+body.dark .chat-input-row{border-color:var(--border);background:var(--surface-raised)}
+.chat-input{flex:1;border:none;outline:none;font-size:14px;background:transparent;color:var(--text-primary);font-family:inherit}
+.chat-input::placeholder{color:var(--text-tertiary)}
+.chat-send{background:var(--brand);color:#fff;border:none;border-radius:var(--radius-sm);width:36px;height:36px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;transition:all var(--t);box-shadow:0 1px 3px rgb(37 99 235/.3)}
+.chat-send:hover{background:var(--brand-dark);box-shadow:var(--shadow-md)}
+.chat-msg{padding:12px 16px;border-radius:var(--radius-lg);margin-bottom:10px;font-size:14px;line-height:1.6;max-width:85%;box-shadow:var(--shadow-xs)}
+.chat-msg.user{background:var(--brand);color:#fff;margin-left:auto;border-radius:var(--radius-lg) var(--radius-lg) 4px var(--radius-lg)}
+.chat-msg.assistant{background:var(--surface-subtle);color:var(--text-primary);border:1px solid var(--border);border-radius:4px var(--radius-lg) var(--radius-lg) var(--radius-lg)}
+body.dark .chat-msg.assistant{background:var(--surface-raised);border-color:var(--border);color:var(--text-primary)}
+/* ── UTILITIES ───────────────────────────────────────────── */
+.header-row{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;gap:16px;flex-wrap:wrap}
+.flex{display:flex}.items-center{align-items:center}.gap-2{gap:8px}.mb-4{margin-bottom:16px}.mt-4{margin-top:16px}
+.text-sm{font-size:13px}.fw-600{font-weight:600}
+/* ── SCROLLBARS ──────────────────────────────────────────── */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--gray-300);border-radius:99px}
+::-webkit-scrollbar-thumb:hover{background:var(--gray-400)}
+body.dark ::-webkit-scrollbar-thumb{background:var(--gray-700)}
+body.dark ::-webkit-scrollbar-thumb:hover{background:var(--gray-600)}
+</style>
+</head>
+<body>
+<nav id="navbar">
+  <span class="nav-logo"><div class="nav-logo-mark">A</div>Auto Sector</span>
+  <div class="nav-links">
+    <a class="nav-link" data-page="dashboard" onclick="navigate('dashboard')">Dashboard</a>
+    <a class="nav-link" data-page="exposure" onclick="navigate('exposure')">Exposure</a>
+    <a class="nav-link" data-page="leading" onclick="navigate('leading')">Leading Indicators</a>
+    <a class="nav-link" data-page="regional" onclick="navigate('regional')">Regional Share</a>
+    <a class="nav-link" data-page="rules" onclick="navigate('rules')">Rules</a>
+    <a class="nav-link" data-page="chat" onclick="navigate('chat')">💬 Chat</a>
+  </div>
+  <div class="nav-right">
+    <select class="nav-select"><option>Sales</option><option>Production</option></select>
+    <button class="icon-btn" onclick="toggleTheme()" title="Toggle theme">☀</button>
+    <button class="icon-btn" title="Settings">⚙</button>
+  </div>
+</nav>
+<main id="main-content"></main>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────
+function monthLabel(y,m){return y+'-'+(m<10?'0':'')+m;}
+function genMonths(fy,fm,ty,tm){
+  const r=[];let y=fy,m=fm;
+  while(y<ty||(y===ty&&m<=tm)){r.push(monthLabel(y,m));m++;if(m>12){m=1;y++;}}
+  return r;
+}
+const MS_MONTHS = genMonths(2023,1,2025,12);
+function seed(s){let x=Math.sin(s)*10000;return x-Math.floor(x);}
+function genSeries(base,trend,vol,sb){
+  return MS_MONTHS.map((_,i)=>Math.round(Math.max(0.5,base+trend*i+(seed(sb+i)-.5)*vol)*10)/10);
+}
+const OEM_COLORS={'BYD':'#06b6d4','Ford Group':'#f59e0b','GM Group':'#22c55e','Geely Group':'#14b8a6','Honda':'#ef4444','Hyundai Group':'#0ea5e9','Nissan':'#f97316','Stellantis':'#a855f7','Toyota Group':'#3b82f6','VW Group':'#dc2626'};
+const MARKET_SHARE_DATA={'Toyota Group':genSeries(13.5,-0.04,1.2,1),'Ford Group':genSeries(11.0,-0.01,1.0,2),'GM Group':genSeries(7.2,-0.06,0.9,3),'Geely Group':genSeries(5.8,0.05,0.8,4),'Honda':genSeries(5.4,-0.02,0.7,5),'Hyundai Group':genSeries(5.2,0.04,0.8,6),'Nissan':genSeries(4.8,-0.03,0.7,7),'Stellantis':genSeries(4.6,-0.03,0.8,8),'BYD':genSeries(3.2,0.12,0.9,9),'VW Group':genSeries(4.1,-0.01,0.9,10)};
+
+const EXPOSURE_DATA=[
+  {oem:'Toyota Group',vol:'40,262,888',prot:64.1,china:14.5,unsafe:21.4},
+  {oem:'VW Group',vol:'32,991,549',prot:52.3,china:38.8,unsafe:8.9},
+  {oem:'Stellantis',vol:'18,213,003',prot:81.1,china:1.1,unsafe:17.7},
+  {oem:'GM Group',vol:'20,353,503',prot:46.6,china:42.4,unsafe:10.9},
+  {oem:'Ford Group',vol:'14,084,992',prot:82.0,china:7.3,unsafe:10.7},
+  {oem:'Honda',vol:'13,609,208',prot:64.9,china:23.3,unsafe:11.9},
+  {oem:'Hyundai Group',vol:'12,065,015',prot:72.5,china:7.8,unsafe:19.7},
+  {oem:'Nissan',vol:'12,432,885',prot:57.3,china:26.9,unsafe:15.8},
+  {oem:'BYD',vol:'13,072,711',prot:4.3,china:86.4,unsafe:9.3},
+  {oem:'Geely Group',vol:'12,144,464',prot:26.8,china:66.2,unsafe:7.0},
+  {oem:'BMW Group',vol:'9,971,526',prot:65.7,china:29.2,unsafe:5.1},
+  {oem:'Mercedes-Benz Group',vol:'8,097,296',prot:71.2,china:24.1,unsafe:4.7},
+  {oem:'Tesla',vol:'8,365,756',prot:72.7,china:22.8,unsafe:4.6},
+  {oem:'Renault',vol:'7,536,480',prot:86.7,china:1.5,unsafe:11.8},
+  {oem:'Suzuki',vol:'11,072,593',prot:88.8,china:0.1,unsafe:11.1},
+  {oem:'Kia Group',vol:'8,576,978',prot:78.4,china:5.5,unsafe:16.1},
+  {oem:'Subaru',vol:'2,961,732',prot:92.3,china:0.5,unsafe:7.3},
+  {oem:'Mazda',vol:'4,418,611',prot:70.0,china:5.6,unsafe:24.4},
+  {oem:'Tata Group',vol:'3,276,711',prot:96.3,china:3.4,unsafe:0.3},
+  {oem:'Mahindra & Mahindra',vol:'2,489,893',prot:98.1,china:0.0,unsafe:1.9},
+  {oem:'ChangAn Group',vol:'6,859,270',prot:0.0,china:92.7,unsafe:7.3},
+  {oem:'SAIC',vol:'5,830,186',prot:27.4,china:58.5,unsafe:14.1},
+  {oem:'Chery',vol:'6,759,639',prot:3.6,china:71.1,unsafe:25.2},
+  {oem:'Great Wall Motor',vol:'4,646,279',prot:0.8,china:73.5,unsafe:25.8},
+  {oem:'GAZ Group',vol:'211,933',prot:0.0,china:0.0,unsafe:100.0},
+  {oem:'Perodua',vol:'1,048,331',prot:0.0,china:0.0,unsafe:100.0},
+  {oem:'AvtoVAZ',vol:'1,131,654',prot:0.0,china:0.0,unsafe:100.0},
+  {oem:'XPeng',vol:'1,189,293',prot:5.2,china:92.0,unsafe:2.8},
+  {oem:'Li Auto',vol:'1,672,118',prot:0.0,china:97.2,unsafe:2.8},
+  {oem:'Nio',vol:'652,115',prot:1.6,china:98.2,unsafe:0.2},
+  {oem:'BAIC Group',vol:'3,022,781',prot:0.3,china:95.5,unsafe:4.3},
+  {oem:'FAW Group',vol:'2,622,597',prot:0.2,china:96.2,unsafe:3.6},
+  {oem:'Dongfeng',vol:'2,396,025',prot:0.6,china:95.8,unsafe:3.6},
+  {oem:'Xiaomi',vol:'550,237',prot:0.0,china:99.7,unsafe:0.3},
+  {oem:'Mitsubishi',vol:'2,672,750',prot:43.4,china:0.8,unsafe:55.8},
+  {oem:'Isuzu',vol:'1,408,995',prot:29.1,china:0.1,unsafe:70.8},
+  {oem:'Ashok Leyland Group (2022-)',vol:'563,448',prot:100.0,china:0.0,unsafe:0.0},
+  {oem:'Ferrari',vol:'48,011',prot:90.9,china:5.7,unsafe:3.5},
+];
+
+const LEADING_COUNTRIES=['China','Germany','USA','Japan','UK','France','Italy','Spain','Austria','Netherlands','Switzerland','Sweden','Belgium','Portugal','Turkey','Brazil','Thailand'];
+const LEADING_DATA={
+  'China':{xev:36.7,xevDelta:18.5,chinese:51.1,chineseDelta:8.9,top5:[{oem:'BYD',vol:'11,198,401',share:'30.0%'},{oem:'GM Group',vol:'3,351,171',share:'9.0%'},{oem:'Geely Group',vol:'3,246,934',share:'8.7%'},{oem:'ChangAn Group',vol:'2,316,509',share:'6.2%'},{oem:'Tesla',vol:'1,903,801',share:'5.1%'}]},
+  'Germany':{xev:16.2,xevDelta:-10.1,chinese:4.8,chineseDelta:2.8,top5:[{oem:'VW Group',vol:'721,986',share:'34.9%'},{oem:'Mercedes-Benz Group',vol:'262,199',share:'12.7%'},{oem:'BMW Group',vol:'257,638',share:'12.4%'},{oem:'Stellantis',vol:'164,572',share:'7.9%'},{oem:'Tesla',vol:'120,643',share:'5.8%'}]},
+  'USA':{xev:8.0,xevDelta:2.4,chinese:1.4,chineseDelta:0.6,top5:[{oem:'Tesla',vol:'1,873,428',share:'41.5%'},{oem:'Stellantis',vol:'379,932',share:'8.4%'},{oem:'GM Group',vol:'360,196',share:'8.0%'},{oem:'Ford Group',vol:'294,953',share:'6.5%'},{oem:'VW Group',vol:'221,168',share:'4.9%'}]},
+  'Japan':{xev:1.8,xevDelta:0.2,chinese:0.5,chineseDelta:0.1,top5:[{oem:'Nissan',vol:'104,517',share:'29.6%'},{oem:'Toyota Group',vol:'74,908',share:'21.2%'},{oem:'Mitsubishi',vol:'63,993',share:'18.1%'},{oem:'Tesla',vol:'21,790',share:'6.2%'},{oem:'VW Group',vol:'16,879',share:'4.8%'}]},
+  'UK':{xev:17.3,xevDelta:-0.7,chinese:11.3,chineseDelta:6.3,top5:[{oem:'VW Group',vol:'385,255',share:'22.5%'},{oem:'BMW Group',vol:'186,856',share:'10.9%'},{oem:'Tesla',vol:'145,418',share:'8.5%'},{oem:'Stellantis',vol:'143,835',share:'8.4%'},{oem:'Geely Group',vol:'118,827',share:'6.9%'}]},
+  'France':{xev:18.5,xevDelta:3.2,chinese:3.1,chineseDelta:1.4,top5:[{oem:'Renault',vol:'580,123',share:'28.3%'},{oem:'Stellantis',vol:'510,482',share:'24.9%'},{oem:'VW Group',vol:'320,114',share:'15.6%'},{oem:'Tesla',vol:'78,445',share:'3.8%'},{oem:'BMW Group',vol:'72,330',share:'3.5%'}]},
+  'Italy':{xev:6.4,xevDelta:1.1,chinese:2.2,chineseDelta:0.9,top5:[{oem:'Stellantis',vol:'650,221',share:'38.5%'},{oem:'VW Group',vol:'280,440',share:'16.6%'},{oem:'Renault',vol:'210,330',share:'12.5%'},{oem:'Toyota Group',vol:'95,112',share:'5.6%'},{oem:'Ford Group',vol:'82,300',share:'4.9%'}]},
+  'Spain':{xev:7.2,xevDelta:2.3,chinese:1.8,chineseDelta:0.7,top5:[{oem:'Stellantis',vol:'440,110',share:'35.2%'},{oem:'VW Group',vol:'295,880',share:'23.7%'},{oem:'Renault',vol:'195,640',share:'15.7%'},{oem:'Toyota Group',vol:'80,220',share:'6.4%'},{oem:'BMW Group',vol:'52,440',share:'4.2%'}]},
+  'Austria':{xev:19.3,xevDelta:4.1,chinese:2.9,chineseDelta:1.1,top5:[{oem:'VW Group',vol:'122,880',share:'34.1%'},{oem:'BMW Group',vol:'65,440',share:'18.2%'},{oem:'Mercedes-Benz Group',vol:'48,220',share:'13.4%'},{oem:'Stellantis',vol:'38,110',share:'10.6%'},{oem:'Tesla',vol:'22,330',share:'6.2%'}]},
+  'Netherlands':{xev:30.1,xevDelta:6.2,chinese:8.4,chineseDelta:3.1,top5:[{oem:'Tesla',vol:'95,440',share:'22.3%'},{oem:'VW Group',vol:'88,220',share:'20.6%'},{oem:'BMW Group',vol:'62,110',share:'14.5%'},{oem:'Stellantis',vol:'52,330',share:'12.2%'},{oem:'Mercedes-Benz Group',vol:'38,440',share:'9.0%'}]},
+  'Switzerland':{xev:22.8,xevDelta:3.9,chinese:3.4,chineseDelta:1.2,top5:[{oem:'VW Group',vol:'98,440',share:'28.5%'},{oem:'BMW Group',vol:'72,220',share:'20.9%'},{oem:'Mercedes-Benz Group',vol:'55,110',share:'16.0%'},{oem:'Tesla',vol:'35,330',share:'10.2%'},{oem:'Stellantis',vol:'28,440',share:'8.2%'}]},
+  'Sweden':{xev:32.4,xevDelta:5.8,chinese:7.1,chineseDelta:2.8,top5:[{oem:'VW Group',vol:'110,440',share:'30.2%'},{oem:'Geely Group',vol:'85,220',share:'23.3%'},{oem:'Tesla',vol:'62,110',share:'17.0%'},{oem:'BMW Group',vol:'38,330',share:'10.5%'},{oem:'Toyota Group',vol:'28,440',share:'7.8%'}]},
+  'Belgium':{xev:16.7,xevDelta:2.9,chinese:4.8,chineseDelta:1.6,top5:[{oem:'VW Group',vol:'145,440',share:'26.3%'},{oem:'Stellantis',vol:'120,220',share:'21.8%'},{oem:'BMW Group',vol:'75,110',share:'13.6%'},{oem:'Tesla',vol:'52,330',share:'9.5%'},{oem:'Mercedes-Benz Group',vol:'42,440',share:'7.7%'}]},
+  'Portugal':{xev:14.2,xevDelta:3.5,chinese:2.1,chineseDelta:0.8,top5:[{oem:'Stellantis',vol:'98,440',share:'34.2%'},{oem:'Renault',vol:'72,220',share:'25.1%'},{oem:'VW Group',vol:'55,110',share:'19.2%'},{oem:'Toyota Group',vol:'28,330',share:'9.8%'},{oem:'Tesla',vol:'18,440',share:'6.4%'}]},
+  'Turkey':{xev:5.1,xevDelta:1.8,chinese:9.2,chineseDelta:4.3,top5:[{oem:'Ford Group',vol:'145,440',share:'19.3%'},{oem:'Renault',vol:'125,220',share:'16.6%'},{oem:'Stellantis',vol:'112,110',share:'14.9%'},{oem:'Hyundai Group',vol:'95,330',share:'12.7%'},{oem:'Toyota Group',vol:'82,440',share:'10.9%'}]},
+  'Brazil':{xev:3.8,xevDelta:1.2,chinese:5.6,chineseDelta:2.4,top5:[{oem:'Stellantis',vol:'480,440',share:'28.5%'},{oem:'GM Group',vol:'420,220',share:'24.9%'},{oem:'VW Group',vol:'355,110',share:'21.1%'},{oem:'Toyota Group',vol:'158,330',share:'9.4%'},{oem:'Renault',vol:'125,440',share:'7.4%'}]},
+  'Thailand':{xev:9.4,xevDelta:5.1,chinese:18.7,chineseDelta:8.2,top5:[{oem:'Toyota Group',vol:'385,440',share:'33.2%'},{oem:'Honda',vol:'215,220',share:'18.5%'},{oem:'Isuzu',vol:'185,110',share:'15.9%'},{oem:'BYD',vol:'105,330',share:'9.1%'},{oem:'Mitsubishi',vol:'82,440',share:'7.1%'}]},
+};
+
+const REGIONAL_DATA=[
+  {oem:'Toyota Group',global:12.6,globalDelta:'-1.1pp',china:3.2,chinaDelta:'-1.2pp',eeca:7.8,eecaDelta:'+3.3pp',europe:7.3,europeDelta:'+4.4pp',india:34.6,indiaDelta:'+11.7pp',jk:9.5,jkDelta:'-0.6pp',latam:34.2,latamDelta:'+3.2pp',mea:17.3,meaDelta:'+6.7pp',na:21.0,naDelta:'+3.4pp',oceania:36.5,oceaniaDelta:'+0.6pp',sea:null,seaDelta:null},
+  {oem:'VW Group',global:11.6,globalDelta:'-0.3pp',china:14.5,chinaDelta:'-0.3pp',eeca:2.4,eecaDelta:'+0.7pp',europe:22.3,europeDelta:'+4.9pp',india:2.6,indiaDelta:'+0.1pp',jk:2.3,jkDelta:'+0.3pp',latam:14.9,latamDelta:'+1.9pp',mea:4.3,meaDelta:'-0.4pp',na:4.7,naDelta:'+1.3pp',oceania:6.4,oceaniaDelta:'+0.7pp',sea:null,seaDelta:null},
+  {oem:'GM Group',global:7.5,globalDelta:'-0.4pp',china:10.0,chinaDelta:'-0.4pp',eeca:3.5,eecaDelta:'+1.1pp',europe:null,europeDelta:null,india:null,indiaDelta:null,jk:null,jkDelta:null,latam:12.4,latamDelta:'-0.6pp',mea:3.9,meaDelta:'-0.7pp',na:14.1,naDelta:'+1.2pp',oceania:null,oceaniaDelta:null,sea:2.0,seaDelta:'+0.4pp'},
+  {oem:'Honda',global:5.3,globalDelta:'+0.8pp',china:5.6,chinaDelta:'+0.8pp',eeca:null,eecaDelta:null,europe:2.2,europeDelta:'+0.2pp',india:11.5,indiaDelta:'+4.4pp',jk:2.3,jkDelta:'+0.3pp',latam:null,latamDelta:null,mea:8.6,meaDelta:'+3.2pp',na:2.0,naDelta:'+0.9pp',oceania:9.9,oceaniaDelta:'+0.7pp',sea:null,seaDelta:null},
+  {oem:'Stellantis',global:5.2,globalDelta:'+0.2pp',china:null,chinaDelta:null,eeca:null,eecaDelta:null,europe:13.4,europeDelta:'+1.8pp',india:null,indiaDelta:null,jk:null,jkDelta:null,latam:17.3,latamDelta:'-2.3pp',mea:3.3,meaDelta:'+0.6pp',na:9.0,naDelta:'+1.5pp',oceania:1.3,oceaniaDelta:'-0.2pp',sea:null,seaDelta:null},
+  {oem:'Ford Group',global:4.3,globalDelta:'+0.1pp',china:1.0,chinaDelta:'+0.1pp',eeca:null,eecaDelta:null,europe:5.4,europeDelta:'+1.5pp',india:null,indiaDelta:null,jk:null,jkDelta:null,latam:2.9,latamDelta:'+0.1pp',mea:4.0,meaDelta:'+0.1pp',na:12.9,naDelta:'+2.0pp',oceania:9.8,oceaniaDelta:'+2.7pp',sea:3.1,seaDelta:'-0.9pp'},
+  {oem:'Nissan',global:4.3,globalDelta:'+0.5pp',china:4.4,chinaDelta:'+0.5pp',eeca:null,eecaDelta:null,europe:2.9,europeDelta:'+1.3pp',india:null,indiaDelta:null,jk:8.7,jkDelta:'+3.5pp',latam:7.8,latamDelta:'+0.8pp',mea:6.7,meaDelta:'+0.3pp',na:4.4,naDelta:'+0.7pp',oceania:2.5,oceaniaDelta:'-0.1pp',sea:1.5,seaDelta:'-0.3pp'},
+  {oem:'Geely Group',global:4.0,globalDelta:'-1.1pp',china:6.7,chinaDelta:'-1.1pp',eeca:9.8,eecaDelta:'+7.0pp',europe:4.2,europeDelta:'+1.5pp',india:null,indiaDelta:null,jk:null,jkDelta:null,latam:null,latamDelta:null,mea:2.4,meaDelta:'+0.2pp',na:1.6,naDelta:'+0.9pp',oceania:1.7,oceaniaDelta:'+0.5pp',sea:null,seaDelta:null},
+  {oem:'Hyundai Group',global:3.9,globalDelta:'+0.1pp',china:1.5,chinaDelta:'+0.1pp',eeca:3.8,eecaDelta:'-1.4pp',europe:2.6,europeDelta:'+0.1pp',india:11.7,indiaDelta:'+1.1pp',jk:9.4,jkDelta:'-1.2pp',latam:6.6,latamDelta:'+1.8pp',mea:9.2,meaDelta:'+0.8pp',na:5.0,naDelta:'+0.3pp',oceania:5.0,oceaniaDelta:'+0.3pp',sea:4.9,seaDelta:'+0.9pp'},
+  {oem:'BMW Group',global:3.7,globalDelta:'+0.2pp',china:3.0,chinaDelta:'+0.2pp',eeca:null,eecaDelta:null,europe:8.7,europeDelta:'+3.5pp',india:null,indiaDelta:null,jk:2.7,jkDelta:'+0.8pp',latam:null,latamDelta:null,mea:null,meaDelta:null,na:3.3,naDelta:'+0.9pp',oceania:2.4,oceaniaDelta:'+1.2pp',sea:1.3,seaDelta:'+0.4pp'},
+  {oem:'BYD',global:3.4,globalDelta:'+0.5pp',china:8.0,chinaDelta:'+0.5pp',eeca:null,eecaDelta:null,europe:null,europeDelta:null,india:null,indiaDelta:null,jk:null,jkDelta:null,latam:2.4,latamDelta:'+2.4pp',mea:null,meaDelta:null,na:null,naDelta:null,oceania:3.3,oceaniaDelta:'+1.8pp',sea:2.8,seaDelta:'+2.6pp'},
+  {oem:'Tesla',global:3.1,globalDelta:'+1.0pp',china:2.1,chinaDelta:'+1.0pp',eeca:null,eecaDelta:null,europe:4.7,europeDelta:'+1.3pp',india:null,indiaDelta:null,jk:null,jkDelta:null,latam:null,latamDelta:null,mea:null,meaDelta:null,na:6.8,naDelta:'+4.1pp',oceania:5.0,oceaniaDelta:'+1.8pp',sea:null,seaDelta:null},
+  {oem:'Mercedes-Benz Group',global:2.6,globalDelta:'+0.2pp',china:1.8,chinaDelta:'+0.2pp',eeca:null,eecaDelta:null,europe:7.0,europeDelta:'+2.4pp',india:null,indiaDelta:null,jk:3.0,jkDelta:'+0.5pp',latam:null,latamDelta:null,mea:null,meaDelta:null,na:2.2,naDelta:'+0.4pp',oceania:2.5,oceaniaDelta:'+0.5pp',sea:null,seaDelta:null},
+  {oem:'Suzuki',global:2.6,globalDelta:'-0.1pp',china:null,chinaDelta:null,eeca:2.4,eecaDelta:'-4.4pp',europe:1.8,europeDelta:'+1.0pp',india:30.1,indiaDelta:'-1.1pp',jk:11.1,jkDelta:'+3.5pp',latam:1.6,latamDelta:'-0.1pp',mea:3.9,meaDelta:'+0.4pp',na:null,naDelta:null,oceania:1.4,oceaniaDelta:'-0.4pp',sea:3.8,seaDelta:'-0.5pp'},
+  {oem:'SAIC',global:2.5,globalDelta:'+0.4pp',china:4.3,chinaDelta:'+0.4pp',eeca:null,eecaDelta:null,europe:2.8,europeDelta:'+1.8pp',india:1.5,indiaDelta:'+0.4pp',jk:null,jkDelta:null,latam:2.0,latamDelta:'+0.5pp',mea:3.8,meaDelta:'+0.8pp',na:null,naDelta:null,oceania:4.8,oceaniaDelta:'-0.4pp',sea:1.6,seaDelta:'+0.7pp'},
+  {oem:'ChangAn Group',global:2.3,globalDelta:'-1.3pp',china:5.7,chinaDelta:'-1.3pp',eeca:5.0,eecaDelta:'+4.7pp',europe:null,europeDelta:null,india:null,indiaDelta:null,jk:null,jkDelta:null,latam:null,latamDelta:null,mea:2.7,meaDelta:'+0.3pp',na:null,naDelta:null,oceania:null,oceaniaDelta:null,sea:null,seaDelta:null},
+  {oem:'Renault',global:2.3,globalDelta:'+0.3pp',china:null,chinaDelta:null,eeca:null,eecaDelta:null,europe:10.9,europeDelta:'+2.5pp',india:null,indiaDelta:null,jk:null,jkDelta:null,latam:5.6,latamDelta:'-0.4pp',mea:1.6,meaDelta:'-0.5pp',na:null,naDelta:null,oceania:null,oceaniaDelta:null,sea:null,seaDelta:null},
+  {oem:'Kia Group',global:2.3,globalDelta:'-0.2pp',china:null,chinaDelta:null,eeca:2.5,eecaDelta:'-1.1pp',europe:2.0,europeDelta:'-0.4pp',india:3.4,indiaDelta:'-0.7pp',jk:6.8,jkDelta:'-0.8pp',latam:2.7,latamDelta:'+0.3pp',mea:4.3,meaDelta:'-0.4pp',na:3.5,naDelta:'-0.1pp',oceania:5.5,oceaniaDelta:'+0.2pp',sea:1.7,seaDelta:'+0.5pp'},
+  {oem:'Chery',global:2.1,globalDelta:'+1.3pp',china:4.2,chinaDelta:'+1.3pp',eeca:15.6,eecaDelta:'+8.5pp',europe:null,europeDelta:null,india:null,indiaDelta:null,jk:null,jkDelta:null,latam:2.0,latamDelta:'+0.6pp',mea:1.6,meaDelta:'-0.3pp',na:null,naDelta:null,oceania:null,oceaniaDelta:null,sea:null,seaDelta:null},
+  {oem:'Great Wall Motor',global:1.8,globalDelta:'+0.2pp',china:3.6,chinaDelta:'+0.2pp',eeca:11.4,eecaDelta:'+8.4pp',europe:null,europeDelta:null,india:null,indiaDelta:null,jk:null,jkDelta:null,latam:1.1,latamDelta:'+0.9pp',mea:1.8,meaDelta:'-0.0pp',na:null,naDelta:null,oceania:3.8,oceaniaDelta:'+0.7pp',sea:null,seaDelta:null},
+  {oem:'Mazda',global:1.3,globalDelta:'+0.2pp',china:null,chinaDelta:null,eeca:null,eecaDelta:null,europe:1.5,europeDelta:'+0.7pp',india:null,indiaDelta:null,jk:2.0,jkDelta:'+0.2pp',latam:2.1,latamDelta:'+0.1pp',mea:2.2,meaDelta:'+0.4pp',na:2.5,naDelta:'+0.8pp',oceania:6.4,oceaniaDelta:'-1.6pp',sea:2.2,seaDelta:'+0.2pp'},
+  {oem:'BAIC Group',global:1.1,globalDelta:'+0.9pp',china:2.7,chinaDelta:'+0.9pp',eeca:null,eecaDelta:null,europe:null,europeDelta:null,india:null,indiaDelta:null,jk:null,jkDelta:null,latam:null,latamDelta:null,mea:null,meaDelta:null,na:null,naDelta:null,oceania:null,oceaniaDelta:null,sea:null,seaDelta:null},
+];
+
+const RULES_DATA=[
+  {order:10,name:'China Data Replacement',cls:'ChinaDataReplacementRule',source:'sales',status:'Active'},
+  {order:20,name:'Brand Mapping',cls:'BrandMappingRule',source:'all',status:'Active'},
+  {order:30,name:'Group Mapping',cls:'GroupMappingRule',source:'all',status:'Active'},
+  {order:40,name:'Powertrain Mapping',cls:'PowertrainMappingRule',source:'all',status:'Active'},
+  {order:50,name:'Powertrain Hierarchy',cls:'PowertrainHierarchyRule',source:'all',status:'Active'},
+  {order:60,name:'LPV Classification',cls:'LPVClassificationRule',source:'all',status:'Active'},
+  {order:70,name:'Hyundai/Kia Split',cls:'HyundaiKiaSplitRule',source:'all',status:'Active'},
+  {order:80,name:'Huawei Duplication',cls:'HuaweiDuplicationRule',source:'sales',status:'Active'},
+  {order:90,name:'Small Country Estimation',cls:'SmallCountryEstimationRule',source:'sales',status:'Active'},
+  {order:100,name:'Ferrari Historical Fix',cls:'FerrariHistoricalFixRule',source:'sales',status:'Active'},
+  {order:200,name:'Missing Mapping Detection',cls:'MissingMappingDetectionRule',source:'all',status:'Active'},
+  {order:210,name:'Duplicate Record Detection',cls:'DuplicateRecordDetectionRule',source:'all',status:'Active'},
+  {order:220,name:'Anomaly Detection',cls:'AnomalyDetectionRule',source:'all',status:'Active'},
+];
+
+// ── STATE ────────────────────────────────────────────────────
+let currentPage='dashboard';
+let darkMode=false;
+let activeChartType='line';
+let activeGroupBy='oem';
+let activeTab='market-share';
+let chartInstances={};
+let selectedCountries=['China','Germany','USA','Japan','UK'];
+
+// FIX 1: top 6 OEMs visible by default
+let visibleOEMs=new Set(['Toyota Group','Ford Group','GM Group','Geely Group','Honda','Hyundai Group']);
+
+// FIX 2: filters panel collapsed by default
+let filtersOpen=false;
+let activeFilterCount=0;
+
+// FIX 4: exposure sort state
+let exposureSortBy='unsafe';
+let exposureSortDir='desc';
+
+// ── NAVIGATION ───────────────────────────────────────────────
+function navigate(page){
+  currentPage=page;
+  Object.values(chartInstances).forEach(c=>{try{c.destroy();}catch(e){}});
+  chartInstances={};
+  document.querySelectorAll('.nav-link').forEach(l=>l.classList.toggle('active',l.dataset.page===page));
+  const el=document.getElementById('main-content');
+  el.innerHTML='';
+  if(page==='dashboard') renderDashboard(el);
+  else if(page==='exposure') renderExposure(el);
+  else if(page==='leading') renderLeading(el);
+  else if(page==='regional') renderRegional(el);
+  else if(page==='rules') renderRules(el);
+  else if(page==='chat') renderChat(el);
+}
+function toggleTheme(){
+  darkMode=!darkMode;
+  document.body.classList.toggle('dark',darkMode);
+  document.querySelector('.icon-btn[onclick]').textContent=darkMode?'🌙':'☀';
+}
+
+// ── HELPERS ──────────────────────────────────────────────────
+function monthOpts(sel){
+  return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
+    .map((n,i)=>`<option value="${i+1}" ${i+1===sel?'selected':''}>${n}</option>`).join('');
+}
+function countActiveFilters(){
+  return document.querySelectorAll('#filterDrawer input[type=checkbox]:checked').length;
+}
+
+// ── DASHBOARD ────────────────────────────────────────────────
+function renderDashboard(el){
+  el.innerHTML=`
+  <div class="header-row">
+    <div class="page-header">
+      <div class="page-title">Auto Sector Analytics <span class="info-icon" tabindex="0">i</span></div>
+      <div class="page-subtitle">Market share analysis by OEM, region, country, and powertrain</div>
+    </div>
+    <div class="date-range">
+      <label>From</label>
+      <select id="fromYear"><option>2021</option><option>2022</option><option selected>2023</option><option>2024</option><option>2025</option></select>
+      <select id="fromMonth">${monthOpts(1)}</select>
+      <label>To</label>
+      <select id="toYear"><option>2021</option><option>2022</option><option>2023</option><option>2024</option><option selected>2025</option></select>
+      <select id="toMonth">${monthOpts(12)}</select>
+      <button class="btn btn-primary" onclick="refreshChart()">Apply</button>
+    </div>
+  </div>
+
+  <!-- Filter toggle (above layout row) -->
+  <button class="filter-toggle-btn" onclick="toggleFilters()">
+    ⊞ Filters ${activeFilterCount>0?`<span class="filter-badge">${activeFilterCount}</span>`:''}
+  </button>
+
+  <!-- Sidebar + main content row -->
+  <div class="dash-layout">
+
+    <!-- LEFT: vertical filter sidebar, hidden until triggered -->
+    <div class="filter-drawer ${filtersOpen?'open':''}" id="filterDrawer">
+      <div class="filter-drawer-inner">
+        <div class="filter-section">
+          <div class="filter-label">Regions</div>
+          <div class="checkbox-group">
+            ${['EE & CA','North America','Oceania','ME & Africa','Southeast Asia','Latam','China','India','Europe','Japan & Korea'].map(r=>`<label class="checkbox-item"><input type="checkbox" value="${r}" onchange="onFilterChange()"><div class="checkbox-box"></div><span>${r}</span></label>`).join('')}
+          </div>
+        </div>
+        <div class="filter-section">
+          <div class="filter-label">Powertrains</div>
+          <div class="checkbox-group">
+            ${['ICE','HV/MHV','PHEV','BEV','FCEV'].map(p=>`<label class="checkbox-item"><input type="checkbox" value="${p}" onchange="onFilterChange()"><div class="checkbox-box"></div><span>${p}</span></label>`).join('')}
+          </div>
+        </div>
+        <div class="filter-section">
+          <div class="filter-label">Countries</div>
+          <input class="search-input" placeholder="Search countries...">
+        </div>
+        <div class="filter-section">
+          <div class="filter-label">OEMs</div>
+          <input class="search-input" placeholder="Search OEMs...">
+        </div>
+        <div class="filter-section">
+          <div class="filter-label">Brands</div>
+          <input class="search-input" placeholder="Search brands...">
+        </div>
+      </div>
+      <div class="filter-actions">
+        <button class="btn btn-primary" onclick="applyFilters()">Apply</button>
+        <button class="btn btn-secondary" onclick="resetFilters()">Reset</button>
+      </div>
+    </div>
+
+    <!-- RIGHT: chart + summary -->
+    <div class="dash-main">
+      <div class="chart-panel">
+        <!-- Tab row: tabs on left, View+Smoothing on right -->
+        <div class="chart-tabs-row">
+          <div class="chart-tabs">
+            <button class="chart-tab ${activeTab==='market-share'?'active':''}" onclick="setTab('market-share')">Market Share</button>
+            <button class="chart-tab ${activeTab==='change'?'active':''}" onclick="setTab('change')">Change in Market Share</button>
+            <button class="chart-tab ${activeTab==='pt'?'active':''}" onclick="setTab('pt')">PT Penetration</button>
+          </div>
+          <div class="chart-controls-inline">
+            <label>Group By</label>
+            <select id="groupBySelect" onchange="setGroupBy(this.value)">
+              ${['oem','brand','region','country','powertrain'].map(g=>`<option value="${g}" ${activeGroupBy===g?'selected':''}>${g.charAt(0).toUpperCase()+g.slice(1)}</option>`).join('')}
+            </select>
+            ${activeTab==='change'?'':
+            `<div class="ctrl-divider"></div>
+            <label>View</label>
+            <select id="viewSelect"><option>Share — Competitive</option><option>Share — Internal</option><option>Sales — Competitive</option><option>Sales — Internal</option></select>
+            <label>Smoothing</label>
+            <select id="smoothing"><option>Raw</option><option>3M MA</option><option>6M MA</option><option>12M MA</option></select>`}
+          </div>
+        </div>
+        <div class="chart-header">
+          <div class="chart-title" id="chartTitle">${activeTab==='change'?'Change in Market Share':'Market Share by '+activeGroupBy.charAt(0).toUpperCase()+activeGroupBy.slice(1)}</div>
+        </div>
+        ${activeTab==='change'?
+          '<div id="changeChart"></div>' :
+          `<div class="chart-type-row">
+            <div class="ctype-btns">
+              <button class="ctype-btn ${activeChartType==='line'?'active':''}" onclick="setChartType('line')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Line
+              </button>
+              <button class="ctype-btn ${activeChartType==='bar'?'active':''}" onclick="setChartType('bar')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/></svg>Bar
+              </button>
+              <button class="ctype-btn ${activeChartType==='pie'?'active':''}" onclick="setChartType('pie')">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>Pie
+              </button>
+            </div>
+            <button class="chart-download" onclick="downloadChart()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Download
+            </button>
+          </div>
+          <div class="chart-wrap"><canvas id="mainChart"></canvas></div>
+          <div class="oem-legend" id="oemLegend"></div>
+          <div class="legend-hint">Click OEM to show/hide · Currently showing ${visibleOEMs.size} of ${Object.keys(MARKET_SHARE_DATA).length}</div>`
+        }
+      </div>
+      <div class="data-summary">
+        <div class="summary-item"><div class="label">Total Records</div><div class="value">2210</div></div>
+        <div class="summary-item"><div class="label">Period</div><div class="value" style="font-size:16px">2023-01 to 2025-12</div></div>
+        <div class="summary-item"><div class="label">Months</div><div class="value">36</div></div>
+        <div class="summary-item"><div class="label">Grouped By</div><div class="value" id="groupedByLabel" style="font-size:16px">${activeGroupBy.charAt(0).toUpperCase()+activeGroupBy.slice(1)}</div></div>
+      </div>
+    </div><!-- /dash-main -->
+
+  </div><!-- /dash-layout -->`;
+  setTimeout(()=>{
+    if(activeTab==='change') renderChangeChart();
+    else { buildMainChart(); renderOEMLegend(); }
+  },50);
+}
+
+function toggleFilters(){
+  filtersOpen=!filtersOpen;
+  const drawer=document.getElementById('filterDrawer');
+  if(drawer) drawer.classList.toggle('open',filtersOpen);
+  const btn=document.querySelector('.filter-toggle-btn');
+  if(btn) btn.innerHTML=`⊞ Filters ${activeFilterCount>0?`<span class="filter-badge">${activeFilterCount}</span>`:''}`;
+}
+function onFilterChange(){
+  activeFilterCount=document.querySelectorAll('#filterDrawer input[type=checkbox]:checked').length;
+  const btn=document.querySelector('.filter-toggle-btn');
+  if(btn) btn.innerHTML=`⊞ Filters ${activeFilterCount>0?`<span class="filter-badge">${activeFilterCount}</span>`:''}`;
+}
+function applyFilters(){onFilterChange();buildMainChart();}
+function resetFilters(){
+  document.querySelectorAll('#filterDrawer input[type=checkbox]').forEach(c=>c.checked=false);
+  activeFilterCount=0;
+  onFilterChange();
+}
+function setTab(t){activeTab=t;navigate('dashboard');}
+function setGroupBy(g){activeGroupBy=g;if(document.getElementById('groupedByLabel')) document.getElementById('groupedByLabel').textContent=g.charAt(0).toUpperCase()+g.slice(1);buildMainChart();}
+function setChartType(t){activeChartType=t;buildMainChart();renderOEMLegend();}
+function refreshChart(){buildMainChart();}
+
+// FIX 1: Render toggleable OEM legend
+function renderOEMLegend(){
+  const container=document.getElementById('oemLegend');
+  if(!container) return;
+  container.innerHTML=Object.keys(MARKET_SHARE_DATA).map(oem=>{
+    const col=OEM_COLORS[oem]||'#888';
+    const vis=visibleOEMs.has(oem);
+    return `<div class="oem-legend-item ${vis?'visible':'hidden'}" onclick="toggleOEM('${oem}')" style="${vis?`border-color:${col};background:${col}18`:''}" title="${vis?'Click to hide':'Click to show'}">
+      <div class="oem-legend-dot" style="background:${col}"></div>${oem}
+    </div>`;
+  }).join('');
+  // update hint
+  const hint=document.querySelector('.legend-hint');
+  if(hint) hint.textContent=`Click OEM to show/hide · Currently showing ${visibleOEMs.size} of ${Object.keys(MARKET_SHARE_DATA).length}`;
+}
+
+function toggleOEM(oem){
+  if(visibleOEMs.has(oem)){
+    if(visibleOEMs.size===1) return; // keep at least 1
+    visibleOEMs.delete(oem);
+  } else {
+    visibleOEMs.add(oem);
+  }
+  buildMainChart();
+  renderOEMLegend();
+}
+
+// FIX 3: Change in Market Share — gainers/losers
+function renderChangeChart(){
+  const container=document.getElementById('changeChart');
+  if(!container) return;
+  const n=MS_MONTHS.length;
+  const half=Math.floor(n/2);
+  const changes=Object.keys(MARKET_SHARE_DATA).map(oem=>{
+    const d=MARKET_SHARE_DATA[oem];
+    const avg1=d.slice(0,half).reduce((a,b)=>a+b,0)/half;
+    const avg2=d.slice(n-half).reduce((a,b)=>a+b,0)/half;
+    return {oem,delta:Math.round((avg2-avg1)*10)/10};
+  }).sort((a,b)=>b.delta-a.delta);
+  const gainers=changes.filter(c=>c.delta>=0);
+  const losers=changes.filter(c=>c.delta<0).reverse();
+  const maxAbs=Math.max(...changes.map(c=>Math.abs(c.delta)));
+
+  function renderCol(items,fillColor,type,sign){
+    const isGainer=type==='gainers';
+    return `<div class="gl-col ${type}">
+      <div class="gl-col-header">
+        <div class="gl-col-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${isGainer?'<polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>':'<polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/>'}</svg>
+          ${isGainer?'Gainers':'Losers'}
+        </div>
+        <span class="gl-count-badge">${items.length} OEMs</span>
+      </div>
+      <div class="gl-col-body">
+        ${items.map(item=>{
+          const pct=Math.round(Math.abs(item.delta)/maxAbs*100);
+          return `<div class="gl-row">
+            <div class="gl-oem-name">${item.oem}</div>
+            <div class="gl-bar-track"><div class="gl-bar-fill" style="width:${pct}%;background:${fillColor}"></div></div>
+            <div class="gl-val" style="color:${fillColor}">${sign}${Math.abs(item.delta)}pp</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }
+  container.innerHTML=`<div class="gl-layout" style="margin-top:8px">
+    ${renderCol(gainers,'#16a34a','gainers','+')}
+    ${renderCol(losers,'#dc2626','losers','-')}
+  </div>`;
+}
+
+function buildMainChart(){
+  if(chartInstances.main){chartInstances.main.destroy();chartInstances.main=null;}
+  const canvas=document.getElementById('mainChart');
+  if(!canvas) return;
+  const ctx=canvas.getContext('2d');
+  const oems=Object.keys(MARKET_SHARE_DATA).filter(o=>visibleOEMs.has(o)); // FIX 1: filter visible
+
+  document.querySelectorAll('.group-btn').forEach(b=>b.classList.toggle('active',b.textContent.toLowerCase()===activeGroupBy));
+  document.querySelectorAll('.ctype-btn').forEach(b=>b.classList.toggle('active',b.textContent.toLowerCase().replace(' chart','')===activeChartType));
+
+  const smoothing=document.getElementById('smoothing')?.value||'Raw';
+  const ma=smoothing==='3M MA'?3:smoothing==='6M MA'?6:smoothing==='12M MA'?12:1;
+  function applyMA(data,win){
+    if(win<=1) return data;
+    return data.map((_,i)=>{const s=data.slice(Math.max(0,i-win+1),i+1);return Math.round(s.reduce((a,b)=>a+b,0)/s.length*10)/10;});
+  }
+
+  if(activeChartType==='pie'){
+    chartInstances.main=new Chart(ctx,{
+      type:'pie',
+      data:{labels:oems,datasets:[{data:oems.map(o=>MARKET_SHARE_DATA[o].at(-1)),backgroundColor:oems.map(o=>OEM_COLORS[o]||'#888')}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right'}}}
+    });return;
+  }
+  const datasets=oems.map(oem=>({
+    label:oem,data:applyMA(MARKET_SHARE_DATA[oem],ma),
+    borderColor:OEM_COLORS[oem]||'#888',backgroundColor:(OEM_COLORS[oem]||'#888')+'33',
+    pointRadius:3,pointHoverRadius:5,tension:0.3,fill:activeChartType==='bar'
+  }));
+  chartInstances.main=new Chart(ctx,{
+    type:activeChartType==='bar'?'bar':'line',
+    data:{labels:MS_MONTHS,datasets},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:false}}, // FIX 1: hide default legend (using custom)
+      scales:{x:{ticks:{maxRotation:45,autoSkip:true,maxTicksLimit:18}},y:{title:{display:true,text:'Market Share (%)'},ticks:{callback:v=>v+'%'}}}
+    }
+  });
+}
+
+function downloadChart(){
+  const canvas=document.getElementById('mainChart');
+  if(!canvas) return;
+  const a=document.createElement('a');a.download='market-share.png';a.href=canvas.toDataURL('image/png');a.click();
+}
+
+// ── EXPOSURE ─────────────────────────────────────────────────
+function sortedExposure(){
+  return [...EXPOSURE_DATA].sort((a,b)=>exposureSortDir==='desc'?b[exposureSortBy]-a[exposureSortBy]:a[exposureSortBy]-b[exposureSortBy]);
+}
+
+function renderExposure(el){
+  const data=sortedExposure();
+  // FIX 4: KPI summary stats
+  const avgUnsafe=Math.round(data.reduce((s,d)=>s+d.unsafe,0)/data.length*10)/10;
+  const avgChina=Math.round(data.reduce((s,d)=>s+d.china,0)/data.length*10)/10;
+  const avgProt=Math.round(data.reduce((s,d)=>s+d.prot,0)/data.length*10)/10;
+  const highRisk=data.filter(d=>d.unsafe>30).length;
+
+  function sortTh(col,label){
+    const cls=exposureSortBy===col?(exposureSortDir==='desc'?'sort-desc':'sort-asc'):'';
+    return `<th class="sortable ${cls}" onclick="setExposureSort('${col}')">${label}</th>`;
+  }
+
+  el.innerHTML=`
+  <div class="page-header">
+    <div class="page-title">OEM Exposure Analysis <span class="info-icon" tabindex="0">i</span></div>
+  </div>
+  <div class="exposure-controls">
+    <div><label>Start Date</label><select><option selected>2023</option><option>2024</option><option>2025</option></select><select>${monthOpts(1)}</select></div>
+    <div><label>End Date</label><select><option>2023</option><option>2024</option><option selected>2025</option></select><select>${monthOpts(12)}</select></div>
+  </div>
+
+  <!-- FIX 4: KPI cards -->
+  <div class="kpi-cards">
+    <div class="kpi-card unsafe">
+      <div class="kpi-label">⚠ Avg Unsafe Exposure</div>
+      <div class="kpi-value">${avgUnsafe}%</div>
+      <div class="kpi-sub">${highRisk} OEMs above 30% threshold</div>
+    </div>
+    <div class="kpi-card china">
+      <div class="kpi-label">🇨🇳 Avg China Exposure</div>
+      <div class="kpi-value">${avgChina}%</div>
+      <div class="kpi-sub">Across ${data.length} tracked OEMs</div>
+    </div>
+    <div class="kpi-card protected">
+      <div class="kpi-label">🛡 Avg Protected Exposure</div>
+      <div class="kpi-value">${avgProt}%</div>
+      <div class="kpi-sub">Stable market revenue share</div>
+    </div>
+  </div>
+
+  <!-- FIX 4: Compact table with inline bars + sortable + alerts -->
+  <div class="chart-panel">
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>OEM</th>
+          <th>Volume</th>
+          <th>Market Mix</th>
+          ${sortTh('prot','Protected %')}
+          ${sortTh('china','China %')}
+          ${sortTh('unsafe','Unsafe %')}
+        </tr></thead>
+        <tbody>
+          ${data.map(d=>{
+            const alert=d.unsafe>50?'<span class="alert-flag" title="High unsafe exposure">⚠</span>':'';
+            return `<tr>
+              <td style="font-weight:600">${d.oem}${alert}</td>
+              <td style="color:#6b7280;font-size:12px">${d.vol}</td>
+              <td>
+                <div class="inline-bar-wrap">
+                  <div class="inline-bar-seg" style="width:${d.prot}%;background:#22c55e"></div>
+                  <div class="inline-bar-seg" style="width:${d.china}%;background:#6366f1"></div>
+                  <div class="inline-bar-seg" style="width:${d.unsafe}%;background:#ef4444"></div>
+                </div>
+              </td>
+              <td class="pct-safe">${d.prot.toFixed(1)}%</td>
+              <td class="pct-china">${d.china.toFixed(1)}%</td>
+              <td class="pct-unsafe">${d.unsafe.toFixed(1)}%</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div style="font-size:11px;color:#9ca3af;margin-top:12px;display:flex;gap:16px">
+      <span><span style="display:inline-block;width:10px;height:10px;background:#22c55e;border-radius:2px;margin-right:4px"></span>Protected</span>
+      <span><span style="display:inline-block;width:10px;height:10px;background:#6366f1;border-radius:2px;margin-right:4px"></span>China</span>
+      <span><span style="display:inline-block;width:10px;height:10px;background:#ef4444;border-radius:2px;margin-right:4px"></span>Unsafe</span>
+      <span>⚠ = unsafe >50%</span>
+    </div>
+  </div>`;
+}
+
+function setExposureSort(col){
+  if(exposureSortBy===col) exposureSortDir=exposureSortDir==='desc'?'asc':'desc';
+  else{exposureSortBy=col;exposureSortDir='desc';}
+  navigate('exposure');
+}
+
+// ── LEADING INDICATORS ───────────────────────────────────────
+function renderLeading(el){
+  el.innerHTML=`
+  <div class="header-row">
+    <div class="page-header">
+      <div class="page-title">Leading Indicators <span class="info-icon" tabindex="0">i</span></div>
+      <div class="page-subtitle">xEV penetration & Chinese OEM share in emerging markets</div>
+    </div>
+    <div class="date-range">
+      <label>From</label><select><option selected>2023</option><option>2024</option></select><select>${monthOpts(1)}</select>
+      <label>To</label><select><option>2024</option><option selected>2025</option></select><select>${monthOpts(12)}</select>
+    </div>
+  </div>
+  <!-- Country filter toggles -->
+  <div class="li-country-tabs">
+    ${LEADING_COUNTRIES.map(c=>`<button class="country-tab ${selectedCountries.includes(c)?'active':''}" onclick="toggleCountry('${c}')">${c}</button>`).join('')}
+  </div>
+  <div class="period-label">2023-01 – 2025-12 vs 2020-01 – 2022-12</div>
+  <!-- FIX 6: 2-column grid -->
+  <div class="li-grid" id="liGrid">
+    ${selectedCountries.map(c=>renderLICard(c)).join('')}
+  </div>`;
+  setTimeout(()=>selectedCountries.forEach(c=>buildMiniCharts(c)),50);
+}
+
+// FIX 6: 2-col metrics within card
+function renderLICard(country){
+  const d=LEADING_DATA[country]||{xev:5,xevDelta:1,chinese:2,chineseDelta:0.5,top5:[]};
+  const ck=country.replace(/\s/g,'_');
+  return `<div class="li-card">
+    <div class="li-card-title">${country}
+      <button class="chart-download" onclick="downloadLI('${country}')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
+    </div>
+    <!-- FIX 6: side-by-side metrics -->
+    <div class="li-metrics-row">
+      <div class="li-metric-block">
+        <div class="li-metric-label" style="color:#3b82f6">xEV Penetration</div>
+        <div class="li-metric-val">${d.xev}%
+          <span class="${d.xevDelta>=0?'badge-pos':'badge-neg'}">${d.xevDelta>=0?'+':''}${d.xevDelta}pp</span>
+        </div>
+        <div class="mini-chart-wrap"><canvas id="xevChart_${ck}"></canvas></div>
+      </div>
+      <div class="li-metric-block">
+        <div class="li-metric-label" style="color:#f59e0b">Chinese OEM Share</div>
+        <div class="li-metric-val">${d.chinese}%
+          <span class="${d.chineseDelta>=0?'badge-pos':'badge-neg'}">${d.chineseDelta>=0?'+':''}${d.chineseDelta}pp</span>
+        </div>
+        <div class="mini-chart-wrap"><canvas id="chineseChart_${ck}"></canvas></div>
+      </div>
+    </div>
+    <div class="text-sm fw-600" style="color:#3b82f6;margin-bottom:6px">Top 5 xEV Sellers</div>
+    <table class="li-table">
+      <tr><th>OEM</th><th>Volume</th><th>Share</th></tr>
+      ${d.top5.map((r,i)=>`<tr><td><span class="rank">${i+1}.</span> ${r.oem}</td><td>${r.vol}</td><td class="pct-r">${r.share}</td></tr>`).join('')}
+    </table>
+  </div>`;
+}
+
+function toggleCountry(c){
+  const idx=selectedCountries.indexOf(c);
+  if(idx>=0) selectedCountries.splice(idx,1); else selectedCountries.push(c);
+  navigate('leading');
+}
+
+function buildMiniCharts(country){
+  const key=country.replace(/\s/g,'_');
+  const d=LEADING_DATA[country]||{xev:5,xevDelta:1,chinese:2,chineseDelta:0.5};
+  const labels=MS_MONTHS.filter((_,i)=>i%3===0);
+  function miniData(base,delta){
+    return labels.map((_,i)=>{
+      const start=base-delta;
+      return Math.max(0,start+(delta/(labels.length-1))*i+(seed(i*7+base)-.5)*1.5);
+    });
+  }
+  ['xev','chinese'].forEach(type=>{
+    const id=(type==='xev'?'xevChart_':'chineseChart_')+key;
+    const canvas=document.getElementById(id);
+    if(!canvas) return;
+    if(chartInstances[id]) chartInstances[id].destroy();
+    const base=type==='xev'?d.xev:d.chinese;
+    const delta=type==='xev'?d.xevDelta:d.chineseDelta;
+    const color=type==='xev'?'#22c55e':'#f59e0b';
+    chartInstances[id]=new Chart(canvas.getContext('2d'),{
+      type:'line',
+      data:{labels,datasets:[{data:miniData(base,delta),borderColor:color,backgroundColor:color+'22',tension:0.3,pointRadius:0,fill:true}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9},maxTicksLimit:6}},y:{ticks:{font:{size:9},callback:v=>v.toFixed(1)+'%'}}}}
+    });
+  });
+}
+function downloadLI(c){alert('Download: '+c+' chart');}
+
+// ── REGIONAL SHARE ───────────────────────────────────────────
+// FIX 5: heat color function
+function heatBg(v){
+  if(v==null) return '';
+  const alpha=Math.min(0.72,v/32);
+  return `background:rgba(251,146,60,${alpha.toFixed(2)})`;
+}
+function heatTextColor(v){
+  return v!=null&&v>22?'#7c2d12':'#1c1917';
+}
+
+function renderRegional(el){
+  const cols=['Global','China','EE & CA','Europe','India','Japan & Korea','Latam','ME & Africa','North America','Oceania','Southeast Asia'];
+  const keys=['global','china','eeca','europe','india','jk','latam','mea','na','oceania','sea'];
+  const deltaKeys=['globalDelta','chinaDelta','eecaDelta','europeDelta','indiaDelta','jkDelta','latamDelta','meaDelta','naDelta','oceaniaDelta','seaDelta'];
+
+  el.innerHTML=`
+  <div class="header-row" style="flex-wrap:wrap;gap:12px">
+    <div class="page-header">
+      <div class="page-title">Regional Market Share <span class="info-icon" tabindex="0">i</span></div>
+      <div class="page-subtitle">Compare OEM market share across regions. Cell intensity = share magnitude.</div>
+    </div>
+    <div class="regional-controls">
+      <label>Period</label><input id="periodInput" value="202312">
+      <label>vs</label><input id="vsInput" value="YoY">
+      <label>Min %</label><input id="minPctInput" value="1" style="width:60px">
+    </div>
+  </div>
+  <!-- FIX 5: heat legend -->
+  <div class="legend-items" style="margin-bottom:14px">
+    <div class="legend-item"><div class="legend-dot" style="background:rgba(251,146,60,0.15);border:1px solid rgba(251,146,60,0.4)"></div> Low share</div>
+    <div class="legend-item"><div class="legend-dot" style="background:rgba(251,146,60,0.55);border:1px solid rgba(251,146,60,0.8)"></div> High share</div>
+    <div class="legend-item" style="color:#059669">▲ green = gain</div>
+    <div class="legend-item" style="color:#dc2626">▼ red = loss</div>
+    <div class="legend-item" style="color:#9ca3af">– = not ranked</div>
+  </div>
+  <div class="chart-panel" style="padding:0">
+    <div class="table-wrap">
+      <table class="regional-table">
+        <thead><tr>
+          <th>OEM</th>
+          ${cols.map(c=>`<th>${c}</th>`).join('')}
+        </tr></thead>
+        <tbody>
+          ${REGIONAL_DATA.map(row=>`<tr>
+            <td>${row.oem}</td>
+            ${keys.map((k,i)=>{
+              const v=row[k];
+              const d=row[deltaKeys[i]];
+              if(v==null) return `<td><span class="heat-null">–</span></td>`;
+              const pos=d&&d.startsWith('+');
+              const neg=d&&d.startsWith('-');
+              return `<td>
+                <div class="heat-cell" style="${heatBg(v)};color:${heatTextColor(v)}">
+                  ${v}%
+                  <span class="heat-delta ${pos?'pos':neg?'neg':''}">${d||''}</span>
+                </div>
+              </td>`;
+            }).join('')}
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+// ── RULES ────────────────────────────────────────────────────
+function renderRules(el){
+  el.innerHTML=`
+  <div class="page-header">
+    <div class="page-title">Rule Management <span class="info-icon" tabindex="0">i</span></div>
+    <div class="page-subtitle">Configure transformation rules for the ETL pipeline</div>
+  </div>
+  <div class="rules-layout">
+    <div class="rules-sidebar">
+      <div class="sidebar">
+        <div style="font-size:13px;font-weight:600;margin-bottom:12px">Rule Types</div>
+        ${[{icon:'⚙️',name:'Transformation Rules',sub:'ETL pipeline rule execution',active:true},{icon:'🏢',name:'Brand Mappings',sub:'859 OEM brand transformations'},{icon:'🏭',name:'Group Mappings',sub:'80 OEM group transformations'},{icon:'⚡',name:'Powertrain Mappings',sub:'16 powertrain hierarchy rules'},{icon:'🌍',name:'Region Mappings',sub:'64 country-region mappings'},{icon:'📱',name:'Huawei Models',sub:'6 special duplication rules'},{icon:'🏔️',name:'Small Country Rules',sub:'2 estimation rules'}].map(item=>`
+        <div class="sidebar-item ${item.active?'active':''}" onclick="selectRuleType(this)">${item.icon} ${item.name}<div class="sidebar-item-sub">${item.sub}</div></div>`).join('')}
+      </div>
+      <div class="stats-box">
+        <h4>Statistics</h4>
+        <div class="stat-row"><span>Total Rules:</span><span class="stat-val">13</span></div>
+        <div class="stat-row"><span>Active:</span><span class="stat-val green">13</span></div>
+        <div class="stat-row"><span>Inactive:</span><span class="stat-val">0</span></div>
+      </div>
+    </div>
+    <div class="chart-panel">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px">
+        <div><div style="font-size:18px;font-weight:700">Transformation Rules</div><div class="rules-header-sub">ETL pipeline rule execution</div></div>
+        <button class="btn btn-primary">+ Add Rule</button>
+      </div>
+      <div class="rules-filters">
+        <input placeholder="Search rules...">
+        <div class="filter-btn-group"><button class="filter-btn active">All</button><button class="filter-btn">Active</button><button class="filter-btn">Inactive</button></div>
+        <span style="font-size:13px;color:#6b7280">Data Source:</span>
+        <div class="filter-btn-group"><button class="filter-btn active">All</button><button class="filter-btn">Sales</button><button class="filter-btn">Production</button></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Order</th><th>Rule Name</th><th>Rule Class</th><th>Data Source</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${RULES_DATA.map(r=>`<tr>
+              <td>${r.order}</td><td style="font-weight:600">${r.name}</td>
+              <td class="code-text">${r.cls}</td>
+              <td><span class="${r.source==='sales'?'badge-sales':'badge-all'}">${r.source}</span></td>
+              <td><span class="badge-active">${r.status}</span></td>
+              <td><button class="deactivate-btn">Deactivate</button></td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>`;
+}
+function selectRuleType(el){document.querySelectorAll('.rules-sidebar .sidebar-item').forEach(i=>i.classList.remove('active'));el.classList.add('active');}
+
+// ── CHAT ─────────────────────────────────────────────────────
+let chatHistory=[];
+function renderChat(el){
+  el.innerHTML=`
+  <div class="page-header">
+    <div class="page-title">AI Chat Assistant</div>
+    <div class="page-subtitle">Analyzing automotive sales data</div>
+  </div>
+  <div class="chat-container">
+    ${chatHistory.length===0?`
+    <div class="chat-hero">
+      <div class="chat-icon">🤖</div>
+      <h2>Auto Sector AI Assistant</h2>
+      <p>Ask questions about automotive sales data, market shares,<br>OEM performance, and industry trends.</p>
+    </div>
+    <div class="suggested-section"><div class="suggested-label">📊 MARKET SHARE</div>
+    <div class="suggested-grid">
+      <button class="suggested-btn" onclick="sendSuggestion(this.textContent)">💬 What is Toyota's market share in Europe?</button>
+      <button class="suggested-btn" onclick="sendSuggestion(this.textContent)">💬 Who's gaining the most share globally?</button>
+    </div></div>
+    <div class="suggested-section"><div class="suggested-label">📈 COMPARISONS</div>
+    <div class="suggested-grid">
+      <button class="suggested-btn" onclick="sendSuggestion(this.textContent)">💬 Compare BYD and Tesla in China</button>
+      <button class="suggested-btn" onclick="sendSuggestion(this.textContent)">💬 Legacy vs Chinese OEMs in Southeast Asia</button>
+    </div></div>
+    <div class="suggested-section"><div class="suggested-label">🌍 TRENDS</div>
+    <div class="suggested-grid">
+      <button class="suggested-btn" onclick="sendSuggestion(this.textContent)">💬 Show me BEV sales trends in Germany</button>
+      <button class="suggested-btn" onclick="sendSuggestion(this.textContent)">💬 How has the powertrain mix changed over time?</button>
+    </div></div>
+    <div class="suggested-section"><div class="suggested-label">🛡 EXPOSURE</div>
+    <div class="suggested-grid">
+      <button class="suggested-btn" onclick="sendSuggestion(this.textContent)">💬 Which OEMs have highest exposure to unsafe markets?</button>
+      <button class="suggested-btn" onclick="sendSuggestion(this.textContent)">💬 Show Volkswagen's geographic exposure</button>
+    </div></div>`:
+    `<div class="chat-messages" id="chatMessages">${chatHistory.map(m=>`<div class="chat-msg ${m.role}">${m.content}</div>`).join('')}</div>`}
+    <div class="chat-input-row">
+      <input class="chat-input" id="chatInput" placeholder="Ask about automotive sales data..." onkeydown="if(event.key==='Enter')sendChat()">
+      <button class="chat-send" onclick="sendChat()">➤</button>
+    </div>
+  </div>`;
+}
+function sendSuggestion(t){const c=t.replace('💬 ','').trim();chatHistory.push({role:'user',content:c});chatHistory.push({role:'assistant',content:genResp(c)});navigate('chat');}
+function sendChat(){const i=document.getElementById('chatInput');if(!i||!i.value.trim())return;const m=i.value.trim();chatHistory.push({role:'user',content:m});chatHistory.push({role:'assistant',content:genResp(m)});navigate('chat');setTimeout(()=>{const msgs=document.getElementById('chatMessages');if(msgs)msgs.scrollTop=msgs.scrollHeight;},50);}
+function genResp(q){
+  const l=q.toLowerCase();
+  if(l.includes('toyota')&&l.includes('europe')) return "Toyota's market share in Europe in 2025 was ~7.3%, driven by hybrid models (+4.4pp YoY). Yaris and Corolla remain top sellers.";
+  if(l.includes('byd')&&l.includes('tesla')) return "In China (2023-2025): BYD leads at 8.0% share vs Tesla at 2.1%. BYD's aggressive pricing and domestic lineup are driving consistent gains.";
+  if(l.includes('bev')||l.includes('electric')) return "BEV penetration in Germany reached 16.2% in 2025, down from 26.3% peak after subsidy removal. VW Group leads at 34.9%, Mercedes-Benz 12.7%, BMW 12.4%.";
+  if(l.includes('exposure')||l.includes('unsafe')) return "Highest unsafe market exposure: GAZ Group (100%), Perodua (100%), AvtoVAZ (100%), Isuzu (70.8%), Mitsubishi (55.8%). Significant revenue concentration in volatile regions.";
+  if(l.includes('volkswagen')||l.includes('vw')) return "VW Group: Protected 52.3%, China 38.8%, Unsafe 8.9%. With 32.9M units, VW's 38.8% China exposure is a key risk amid rising local competition.";
+  if(l.includes('global')||l.includes('gaining')) return "Top global gainers (2023-2025): BYD (+2.1pp), Geely Group (+1.2pp), Hyundai Group (+0.9pp). Chinese OEMs leading growth in EV and emerging markets.";
+  if(l.includes('powertrain')) return "Powertrain mix 2023-2025: ICE declining 72%→61%, BEV growing 9%→16%, HEV/MHEV 14%→17%, PHEV 5%→6%. Fastest shift in China and Northern Europe.";
+  if(l.includes('southeast asia')) return "In Southeast Asia, Chinese OEM share grew from 3.2% to 8.1% (2023-2025). BYD, Geely (via Proton) and SAIC are leading expansion; Toyota, Honda, Mitsubishi remain dominant.";
+  return "Based on the data, global EV penetration continues growing, Chinese OEMs are expanding internationally, and traditional markets face increasing disruption. What specific aspect would you like to analyze?";
+}
+
+// ── INIT ────────────────────────────────────────────────────
+navigate('dashboard');
+</script>
+</body>
+</html>
